@@ -1,0 +1,62 @@
+# Alibaba Cloud
+region: "cn-hangzhou"
+environment: "dev"
+# Image
+image:
+  repository: "registry.cn-hangzhou.aliyuncs.com/your-namespace/latch"
+  tag: "latest"
+  pullPolicy: IfNotPresent
+# Service
+service:
+  type: ClusterIP
+  port: 3000
+# Ingress
+ingress:
+  enabled: false
+# Replica count
+replicaCount: 2
+# Resources
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+# Environment
+env:
+  DATABASE_URL: ""
+  REDIS_URL: ""
+  JWT_SECRET: ""
+  NODE_ENV: "production"
+# Secrets (Alibaba Secrets Manager)
+secrets:
+  enabled: true
+  name: "latch-secrets"
+# Liveness/Readiness Probes
+probes:
+  liveness:
+    enabled: true
+    path: /health
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readiness:
+    enabled: true
+    path: /health
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+# Worker (background jobs)
+worker:
+  enabled: true
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi

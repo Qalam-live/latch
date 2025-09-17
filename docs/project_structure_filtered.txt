@@ -1,0 +1,71 @@
+--- Folder Structure ---
+[.github]
+    └── [workflows]
+        └── deploy.yml
+.gitignore
+[.vscode]
+    └── settings.json
+[apps]
+    └── [auth-service]
+        ├── .eslintrc.js
+        ├── .prettierrc
+        ├── nest-cli.json
+        ├── package.json
+        ├── [prisma]
+            ├── schema.prisma
+            └── seed.ts
+        ├── README.md
+        ├── [src]
+            ├── app.controller.spec.ts
+            ├── app.controller.ts
+            ├── app.module.ts
+            ├── app.service.ts
+            ├── [auth]
+                ├── auth.controller.ts
+                ├── auth.module.ts
+                ├── auth.service.ts
+                ├── [guards]
+                    └── jwt-auth.guard.ts
+                ├── otp.service.ts
+                └── user.controller.ts
+            ├── main.ts
+            └── [prisma]
+                └── prisma.service.ts
+        ├── [test]
+            ├── app.e2e-spec.ts
+            └── jest-e2e.json
+        ├── tsconfig.build.json
+        └── tsconfig.json
+bun.lock
+[docs]
+    └── .project_structure_filter
+index.ts
+[infra]
+    ├── [helm]
+        └── [charts]
+            └── [latch]
+                ├── Chart.yaml
+                ├── [templates]
+                    ├── deployment.yaml
+                    ├── secretproviderclass.yaml
+                    ├── service.yaml
+                    └── serviceaccount.yaml
+                └── values.yaml
+    └── [terraform]
+        ├── main.tf
+        └── [modules]
+            └── [vpc]
+                └── main.tf
+package-lock.json
+package.json
+[packages]
+    ├── [sdk-js]
+        ├── package.json
+        └── [src]
+            └── index.ts
+    └── [sdk-python]
+        └── pyproject.toml
+README.md
+tsconfig.json
+
+--- File Contents ---
