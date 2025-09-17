@@ -1,0 +1,13 @@
+name: Deploy Latch
+on: [push]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: cd apps/auth-service && npm ci && npm run build
+      - name: Deploy to EKS (placeholder)
+        run: echo "Deploying to Kubernetes..."
