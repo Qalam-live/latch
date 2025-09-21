@@ -1,0 +1,163 @@
+{
+  "info": {
+    "name": "Latch WebAuthn Endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Start WebAuthn Registration",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"user123\",\n  \"displayName\": \"User 123\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/v1/webauthn/register/options",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "v1",
+            "webauthn",
+            "register",
+            "options"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Verify WebAuthn Registration",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"...\",\n  \"rawId\": \"...\",\n  \"response\": {\n    \"attestationObject\": \"...\",\n    \"clientDataJSON\": \"...\",\n    \"transports\": [\"usb\", \"nfc\", \"ble\", \"internal\"]\n  },\n  \"type\": \"public-key\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/v1/webauthn/register/verify",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "v1",
+            "webauthn",
+            "register",
+            "verify"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Start WebAuthn Authentication",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/v1/webauthn/authenticate/options",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "v1",
+            "webauthn",
+            "authenticate",
+            "options"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Verify WebAuthn Authentication",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"...\",\n  \"rawId\": \"...\",\n  \"response\": {\n    \"authenticatorData\": \"...\",\n    \"clientDataJSON\": \"...\",\n    \"signature\": \"...\",\n    \"userHandle\": \"...\"\n  },\n  \"type\": \"public-key\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/v1/webauthn/authenticate/verify",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "v1",
+            "webauthn",
+            "authenticate",
+            "verify"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "event": [],
+  "variable": [
+    {
+      "key": "accessToken",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+  ]
+}

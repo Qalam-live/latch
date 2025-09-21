@@ -1,12 +1,164 @@
 --- Folder Structure ---
 [.github]
     └── [workflows]
+        ├── alerts.yml
         └── deploy.yml
 .gitignore
+[.qodo]
 [.vscode]
     └── settings.json
+1.txt
+2.txt
+3.txt
 [apps]
-    └── [auth-service]
+    ├── [admin-dashboard]
+        ├── [.next]
+            ├── app-build-manifest.json
+            ├── build-manifest.json
+            ├── [cache]
+                ├── .previewinfo
+                ├── .rscinfo
+                ├── chrome-devtools-workspace-uuid
+                ├── next-devtools-config.json
+                ├── [swc]
+                    └── [plugins]
+                        └── [windows_x86_64_18.0.0]
+                └── [webpack]
+                    ├── [client-development]
+                        ├── 0.pack.gz
+                        ├── 1.pack.gz
+                        ├── 10.pack.gz
+                        ├── 11.pack.gz
+                        ├── 12.pack.gz
+                        ├── 13.pack.gz
+                        ├── 2.pack.gz
+                        ├── 3.pack.gz
+                        ├── 4.pack.gz
+                        ├── 5.pack.gz
+                        ├── 6.pack.gz
+                        ├── 7.pack.gz
+                        ├── 8.pack.gz
+                        ├── 9.pack.gz
+                        ├── index.pack.gz
+                        └── index.pack.gz.old
+                    ├── [client-development-fallback]
+                        ├── 0.pack.gz
+                        ├── 1.pack.gz
+                        ├── index.pack.gz
+                        └── index.pack.gz.old
+                    ├── [server-development]
+                        ├── 0.pack.gz
+                        ├── 1.pack.gz
+                        ├── 10.pack.gz
+                        ├── 11.pack.gz
+                        ├── 12.pack.gz
+                        ├── 13.pack.gz
+                        ├── 2.pack.gz
+                        ├── 3.pack.gz
+                        ├── 4.pack.gz
+                        ├── 5.pack.gz
+                        ├── 6.pack.gz
+                        ├── 7.pack.gz
+                        ├── 8.pack.gz
+                        ├── 9.pack.gz
+                        ├── index.pack.gz
+                        └── index.pack.gz.old
+                    └── [server-production]
+                        ├── 0.pack
+                        └── index.pack
+            ├── package.json
+            ├── prerender-manifest.json
+            ├── react-loadable-manifest.json
+            ├── [server]
+                ├── [app]
+                    └── [biometric-login]
+                        ├── page.js
+                        └── page_client-reference-manifest.js
+                ├── app-paths-manifest.json
+                ├── middleware-build-manifest.js
+                ├── middleware-manifest.json
+                ├── middleware-react-loadable-manifest.js
+                ├── next-font-manifest.js
+                ├── next-font-manifest.json
+                ├── pages-manifest.json
+                ├── server-reference-manifest.js
+                ├── server-reference-manifest.json
+                ├── [vendor-chunks]
+                    ├── @opentelemetry.js
+                    ├── @swc.js
+                    ├── asynckit.js
+                    ├── axios.js
+                    ├── call-bind-apply-helpers.js
+                    ├── combined-stream.js
+                    ├── debug.js
+                    ├── delayed-stream.js
+                    ├── dunder-proto.js
+                    ├── es-define-property.js
+                    ├── es-errors.js
+                    ├── es-object-atoms.js
+                    ├── es-set-tostringtag.js
+                    ├── follow-redirects.js
+                    ├── form-data.js
+                    ├── function-bind.js
+                    ├── get-intrinsic.js
+                    ├── get-proto.js
+                    ├── gopd.js
+                    ├── has-flag.js
+                    ├── has-symbols.js
+                    ├── has-tostringtag.js
+                    ├── hasown.js
+                    ├── math-intrinsics.js
+                    ├── mime-db.js
+                    ├── mime-types.js
+                    ├── ms.js
+                    ├── next.js
+                    ├── proxy-from-env.js
+                    └── supports-color.js
+                └── webpack-runtime.js
+            ├── [static]
+                ├── [chunks]
+                    ├── [app]
+                        ├── [biometric-login]
+                            └── page.js
+                    ├── app-pages-internals.js
+                    ├── main-app.js
+                    ├── polyfills.js
+                    ├── webpack.js
+                ├── [css]
+                    └── [app]
+                ├── [development]
+                    ├── _buildManifest.js
+                    └── _ssgManifest.js
+                ├── [media]
+                    ├── 19cfc7226ec3afaa-s.woff2
+                    ├── 21350d82a1f187e9-s.woff2
+                    ├── 8e9860b6e62d6359-s.woff2
+                    ├── ba9851c3c22cd980-s.woff2
+                    ├── c5fe6dc8356a8c31-s.woff2
+                    ├── df0a9ae256c0569c-s.woff2
+                    └── e4af272ccee01ff0-s.p.woff2
+                └── [webpack]
+                    └── 633457081244afec._.hot-update.json
+            ├── trace
+            └── [types]
+                ├── [app]
+                    ├── [biometric-login]
+                        └── page.ts
+                ├── cache-life.d.ts
+                ├── package.json
+                └── validator.ts
+        ├── [app]
+            ├── [api]
+                └── [admin]
+                    └── [tenants]
+            ├── [biometric-login]
+                └── page.tsx
+            ├── global.css
+            └── page.tsx
+        ├── next-env.d.ts
+        ├── package.json
+        └── tsconfig.json
+    ├── [auth-service]
         ├── .eslintrc.js
         ├── .prettierrc
         ├── nest-cli.json
@@ -27,18 +179,33 @@
                 ├── [guards]
                     └── jwt-auth.guard.ts
                 ├── otp.service.ts
-                └── user.controller.ts
+                ├── user.controller.ts
+                ├── webauthn.controller.ts
+                └── webauthn.service.ts
             ├── main.ts
-            └── [prisma]
+            ├── metrics.ts
+            ├── [prisma]
                 └── prisma.service.ts
+            └── telemetry.ts
         ├── [test]
             ├── app.e2e-spec.ts
             └── jest-e2e.json
         ├── tsconfig.build.json
         └── tsconfig.json
+    └── [packages]
+        ├── [sdk-js]
+            ├── package.json
+            ├── [src]
+                └── index.ts
+            └── tsconfig.json
+        └── [sdk-python]
+            └── pyproject.toml
 bun.lock
+chat.txt
+clow.md
 [docs]
-    └── .project_structure_filter
+    ├── .project_structure_filter
+    └── project_structure_filtered.txt
 index.ts
 [infra]
     ├── [helm]
@@ -54,17 +221,25 @@ index.ts
     └── [terraform]
         ├── main.tf
         └── [modules]
+            ├── [ack]
+                └── main.tf
+            ├── [kms]
+                └── main.tf
+            ├── [monitoring]
+                └── main.tf
+            ├── [oss]
+                └── main.tf
+            ├── [polardb]
+                └── main.tf
+            ├── [redis]
+                └── main.tf
             └── [vpc]
                 └── main.tf
+legal.txt
 package-lock.json
 package.json
-[packages]
-    ├── [sdk-js]
-        ├── package.json
-        └── [src]
-            └── index.ts
-    └── [sdk-python]
-        └── pyproject.toml
+[postman]
+    └── Latch-WebAuthn.postman_collection.json
 README.md
 tsconfig.json
 

@@ -1,31 +1,33 @@
-// import { NestFactory } from '@nestjs/core'
-// import { AppModule } from './app.module'
-// import helmet from 'helmet'
+// import { NestFactory } from '@nestjs/core';
+// import { AppModule } from './app.module';
+// import helmet from 'helmet';
 // // OpenTelemetry
-// import { NodeSDK } from '@opentelemetry/sdk-node'
-// import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node'
-// import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
+// import { NodeSDK } from '@opentelemetry/sdk-node';
+// import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
+// import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 // // Prometheus
-// import { PrometheusExporter } from '@opentelemetry/exporter-prometheus'
+// import { PrometheusExporter } from '@opentelemetry/exporter-prometheus';
 // const sdk = new NodeSDK({
 //   traceExporter: new OTLPTraceExporter({
 //     url: 'http://localhost:4318/v1/traces', // ARMS endpoint
 //   }),
 //   instrumentations: [getNodeAutoInstrumentations()],
-// })
-// sdk.start()
+// });
+// sdk.start();
 // async function bootstrap() {
-//   const app = await NestFactory.create(AppModule, { cors: true })
-//   app.use(helmet())
-//   app.setGlobalPrefix('v1')
+//   const app = await NestFactory.create(AppModule, { cors: true });
+//   app.use(helmet());
+//   app.setGlobalPrefix('v1');
 //   // Prometheus metrics endpoint
-//   const { PrometheusExporter } = await import('@opentelemetry/exporter-prometheus')
+//   const { PrometheusExporter } = await import(
+//     '@opentelemetry/exporter-prometheus'
+//   );
 //   const prometheusExporter = new PrometheusExporter({ port: 9464 }, () => {
-//     console.log('Prometheus metrics server started on port 9464')
-//   })
-//   await app.listen(process.env.PORT || 3000)
+//     console.log('Prometheus metrics server started on port 9464');
+//   });
+//   await app.listen(process.env.PORT || 3000);
 // }
-// bootstrap()
+// bootstrap();
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
@@ -92,18 +94,19 @@ async function bootstrap() {
     res.end(await register.metrics());
   });
 
-  // Check OTLP before starting
-  try {
-    await axios.get(getOtlpEndpoint().replace('/v1/traces', '/'));
-    logger.log(`Connected to OTLP endpoint: ${getOtlpEndpoint()}`);
-  } catch (err) {
-    logger.error(
-      `Cannot connect to OTLP endpoint at ${getOtlpEndpoint()}`,
-      err.message,
-    );
-    process.exit(1);
-  }
+  // Check OTLP before starting   // Skip OTLP check during development
+  // try {
+  //   await axios.get(getOtlpEndpoint().replace('/v1/traces', '/'));
+  //   logger.log(`Connected to OTLP endpoint: ${getOtlpEndpoint()}`);
+  // } catch (err) {
+  //   logger.error(
+  //     `Cannot connect to OTLP endpoint at ${getOtlpEndpoint()}`,
+  //     err.message,
+  //   );
+  //   process.exit(1);
+  // }
 
+  logger.warn('Skipping OTLP endpoint check in development mode');
   // Start OpenTelemetry
   await sdk.start();
 

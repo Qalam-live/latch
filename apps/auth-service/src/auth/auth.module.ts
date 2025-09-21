@@ -3,8 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { OtpService } from './otp.service';
-import { JwtModule } from '@nestjs/jwt'; // 👈 Import JwtModule
+import { JwtModule } from '@nestjs/jwt';
 import { UserController } from './user.controller'; 
+import { WebAuthnController } from './webauthn.controller';
+import { WebAuthnService } from './webauthn.service'; 
 
 @Module({
   imports: [
@@ -13,7 +15,7 @@ import { UserController } from './user.controller';
       signOptions: { expiresIn: '15m' },
     }),
   ],
-  controllers: [AuthController, UserController],
-  providers: [AuthService, OtpService, PrismaService],
+  controllers: [AuthController, UserController, WebAuthnController],
+  providers: [AuthService, OtpService, PrismaService, WebAuthnService],
 })
 export class AuthModule {}

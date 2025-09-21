@@ -1,0 +1,44 @@
+// FILE: sdk/js/latch-sdk.js (updated for WebAuthn)
+export class LatchSDK {
+  // ...existing methods...
+
+  async startWebAuthnRegistration(userId) {
+    const res = await axios.get(`${this.baseUrl}/v1/webauthn/register/options?userId=${userId}`, { headers: this.getAuthHeaders() });
+    return res.data;
+  }
+
+  async verifyWebAuthnRegistration(userId, clientResponse) {
+    const res = await axios.post(`${this.baseUrl}/v1/webauthn/register/verify`, { userId, clientResponse }, { headers: this.getAuthHeaders() });
+    return res.data;
+  }
+
+  async startWebAuthnAuthentication(userId) {
+    const res = await axios.get(`${this.baseUrl}/v1/webauthn/authenticate/options?userId=${userId}`, { headers: this.getAuthHeaders() });
+    return res.data;
+  }
+
+  async verifyWebAuthnAuthentication(userId, clientResponse) {
+    const res = await axios.post(`${this.baseUrl}/v1/webauthn/authenticate/verify`, { userId, clientResponse }, { headers: this.getAuthHeaders() });
+    return res.data;
+  }
+}
+
+// FILE: sdk/python/latch_sdk.py (updated for WebAuthn)
+class LatchSDK:
+    # ...existing methods...
+
+    def start_webauthn_registration(self, user_id):
+        res = requests.get(f'{self.base_url}/v1/webauthn/register/options', headers=self.get_auth_headers(), params={'userId': user_id})
+        return res.json()
+
+    def verify_webauthn_registration(self, user_id, client_response):
+        res = requests.post(f'{self.base_url}/v1/webauthn/register/verify', json={'userId': user_id, 'clientResponse': client_response}, headers=self.get_auth_headers())
+        return res.json()
+
+    def start_webauthn_authentication(self, user_id):
+        res = requests.get(f'{self.base_url}/v1/webauthn/authenticate/options', headers=self.get_auth_headers(), params={'userId': user_id})
+        return res.json()
+
+    def verify_webauthn_authentication(self, user_id, client_response):
+        res = requests.post(f'{self.base_url}/v1/webauthn/authenticate/verify', json={'userId': user_id, 'clientResponse': client_response}, headers=self.get_auth_headers())
+        return res.json()

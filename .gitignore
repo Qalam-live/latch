@@ -1,6 +1,7 @@
 # dependencies (bun install)
 node_modules
 Auth-secrets
+.next/
 # output
 out
 dist

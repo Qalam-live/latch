@@ -21,13 +21,24 @@ export class OtpService {
     const hash = this.hash(code);
     const expiresAt = dayjs().add(10, 'minute').toDate();
     await this.prisma.oTP.create({
-      data: { tenantId, userId, channel: 'PHONE', codeHash: hash, target: phone, expiresAt },
+      data: {
+        tenantId,
+        userId,
+        channel: 'PHONE',
+        codeHash: hash,
+        target: phone,
+        expiresAt,
+      },
     });
-    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+    });
     if (!tenant) return;
     const { twilioSid, twilioAuthToken, twilioPhone } = tenant;
     if (!twilioSid || !twilioAuthToken || !twilioPhone) {
-      console.log(`[Latch OTP] tenant=${tenantId} phone=${phone} code=${code} (SMS provider not configured)`);
+      console.log(
+        `[Latch OTP] tenant=${tenantId} phone=${phone} code=${code} (SMS provider not configured)`,
+      );
       return;
     }
     const client = Twilio(twilioSid, twilioAuthToken);
@@ -47,12 +58,20 @@ export class OtpService {
   async verifyOtp(tenantId: string, phone: string, code: string) {
     const hash = this.hash(code);
     const otp = await this.prisma.oTP.findFirst({
-      where: { tenantId, target: phone, consumed: false, expiresAt: { gt: new Date() } },
+      where: {
+        tenantId,
+        target: phone,
+        consumed: false,
+        expiresAt: { gt: new Date() },
+      },
       orderBy: { createdAt: 'desc' },
     });
     if (!otp) return false;
     if (otp.codeHash !== hash) return false;
-    await this.prisma.oTP.update({ where: { id: otp.id }, data: { consumed: true } });
+    await this.prisma.oTP.update({
+      where: { id: otp.id },
+      data: { consumed: true },
+    });
     return true;
   }
 }

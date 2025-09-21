@@ -3,7 +3,7 @@
   "private": true,
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "apps/packages/*"
   ],
   "scripts": {
     "dev": "bun run --filter ./apps/auth-service dev",
@@ -22,6 +22,11 @@
     "@opentelemetry/auto-instrumentations-node": "^0.64.1",
     "@opentelemetry/sdk-node": "^0.205.0",
     "@prisma/client": "^6.16.1",
+    "@simplewebauthn/browser": "^13.2.0",
+    "@simplewebauthn/server": "^13.2.1",
+    "@simplewebauthn/typescript-types": "^8.3.4",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.2",
     "nest-winston": "^1.10.2",
     "next": "^15.5.3",
     "prisma": "^6.16.1",

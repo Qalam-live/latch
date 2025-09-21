@@ -30,6 +30,10 @@ model Tenant {
   MFAFactor MFAFactor[]
 
   BackupCode BackupCode[]
+
+  WebAuthnChallenge WebAuthnChallenge[]
+
+  MFAChallenge MFAChallenge[]
 }
 
 model User {
@@ -52,6 +56,8 @@ model User {
   OTP             OTP[]
 
   @@unique([tenantId, phone])
+  WebAuthnChallenge WebAuthnChallenge[]
+  MFAChallenge MFAChallenge[]
 }
 
 model OTP {
@@ -147,18 +153,58 @@ model Session {
 }
 
 model MFAFactor {
-  id        String   @id @default(uuid())
+  id        String              @id @default(uuid())
   userId    String
   tenantId  String
   type      MFATypes
   secret    String? // TOTP secret, WebAuthn public key/credential (JWK), etc.
   phone     String? // for SMS factor
   label     String? // device name / authenticator label
-  isActive  Boolean  @default(true)
+  isActive  Boolean             @default(true)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  user      User                @relation(fields: [userId], references: [id])
+  tenant    Tenant              @relation(fields: [tenantId], references: [id])
+  webauthn  WebAuthnCredential?
+}
+
+model WebAuthnCredential {
+  id              String    @id @default(uuid())
+  mfaFactorId     String    @unique
+  credentialID    Bytes         
+  publicKey       Bytes     // COSE key (binary)
+  counter         Int       @default(0)
+  transports      String[]  // ["usb", "nfc", "ble", "internal"]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  mfaFactor       MFAFactor @relation(fields: [mfaFactorId], references: [id])
+}
+
+model WebAuthnChallenge {
+  id        String   @id @default(uuid())
+  userId    String
+  tenantId  String
+  challenge String   // base64url-encoded challenge
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  expiresAt DateTime 
   user      User     @relation(fields: [userId], references: [id])
   tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model MFAChallenge {
+  id        String   @id @default(uuid())
+  userId    String
+  tenantId  String
+  type      String   // "WEBAUTHN_REG" | "WEBAUTHN_AUTH"
+  challenge String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  user   User   @relation(fields: [userId], references: [id])
+  tenant Tenant @relation(fields: [tenantId], references: [id])
 }
 
 model BackupCode {

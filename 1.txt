@@ -1,0 +1,406 @@
+# Latch — multi-tenant auth platform (Clerk‑like) built with NestJS + Bun
+
+This document is a complete blueprint + initial scaffolds to get **Latch** running end‑to‑end: monorepo layout, DB schema (Prisma), NestJS modules, security policies, MFA, OAuth/OIDC, SDKs (JS + Python), example integrations (Next.js + FastAPI), deployment, observability, and a phased test plan.
+
+---
+
+## 0) High-level
+
+**Goals**
+
+* Single **central auth service**: `https://auth.yourdomain.com`
+* **Per‑project isolation** via **Tenants** (no cross‑access by default)
+* **Phone‑first** primary auth (SMS/WhatsApp OTP), with optional password fallback
+* **MFA/2FA**: SMS/WhatsApp OTP, TOTP, WebAuthn/Passkeys, backup codes
+* **OAuth**: Google/GitHub/Apple/…
+* **OpenID Connect** compatible (/.well-known, /authorize, /token, /userinfo)
+* **RBAC** + fine-grained permissions (per tenant)
+* **SDKs** for JS/TS and Python
+* **Admin UI** for tenants, users, sessions, policies
+
+**Stack**
+
+* Runtime: **Bun**
+* Backend: **NestJS** (REST + OIDC), **Prisma** + **PostgreSQL**, **Redis** (sessions, rate limits, OTP), **BullMQ** (optional jobs)
+* Delivery: **Docker** + Traefik/Caddy/NGINX, CI/CD (GitHub Actions)
+* Observability: OpenTelemetry, Prometheus, Grafana, Loki, Sentry
+
+---
+
+## 1) Monorepo layout (Bun workspaces)
+
+```
+/latch
+  ├─ package.json             # bun workspaces
+  ├─ bunfig.toml
+  ├─ turbo.json               # optional, for caching builds
+  ├─ apps/
+  │   ├─ auth-service/        # NestJS app (primary)
+  │   └─ admin-dashboard/     # Next.js app (manage tenants/users)
+  ├─ packages/
+  │   ├─ sdk-js/              # @latch/sdk-js (browser/node)
+  │   ├─ sdk-python/          # latch_sdk (py)
+  │   └─ shared/              # shared types, zod schemas, utils
+  ├─ infra/
+  │   ├─ docker/              # dockerfiles, compose
+  │   └─ k8s/                 # manifests/helm (optional)
+  └─ docs/                    # specs, OpenAPI, ADRs
+```
+
+**Root ****\`\`**** (workspace)**
+
+```json
+{
+  "name": "latch",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "bun run --filter ./apps/auth-service dev",
+    "build": "bun run --filter ./apps/auth-service build",
+    "lint": "bunx eslint .",
+    "test": "bun test"
+  }
+}
+```
+
+---
+
+## 2) Database schema (Prisma)
+
+Create `apps/auth-service/prisma/schema.prisma`:
+
+```prisma
+// PostgreSQL
+ datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+ generator client {
+  provider = "prisma-client-js"
+}
+
+model Tenant {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  roles       Role[]
+  policies    TenantPolicy?
+  apps        OAuthClient[]
+}
+
+model User {
+  id              String   @id @default(uuid())
+  tenantId        String
+  phone           String?
+  email           String?
+  name            String?
+  passwordHash    String?
+  isPhoneVerified Boolean  @default(false)
+  isEmailVerified Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  providers       OAuthProvider[]
+  roles           UserRole[]
+  sessions        Session[]
+  mfaFactors      MFAFactor[]
+  backupCodes     BackupCode[]
+}
+
+model OTP {
+  id        String   @id @default(uuid())
+  tenantId  String
+  userId    String?
+  channel   OTPChannel
+  codeHash  String
+  target    String     // phone or email target
+  expiresAt DateTime
+  consumed  Boolean    @default(false)
+  createdAt DateTime   @default(now())
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  user      User?     @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, target])
+  @@index([expiresAt])
+}
+
+enum OTPChannel { PHONE EMAIL }
+
+enum Provider { GOOGLE GITHUB APPLE FACEBOOK DISCORD MICROSOFT TWITTER }
+
+enum MFATypes { SMS TOTP WEBAUTHN EMAIL BACKUP_CODE }
+
+model OAuthProvider {
+  id             String   @id @default(uuid())
+  userId         String
+  tenantId       String
+  provider       Provider
+  providerUserId String
+  accessToken    String?
+  refreshToken   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user           User     @relation(fields: [userId], references: [id])
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, provider, providerUserId])
+}
+
+model Role {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  users     UserRole[]
+
+  @@unique([tenantId, name])
+}
+
+model UserRole {
+  id       String @id @default(uuid())
+  userId   String
+  roleId   String
+
+  user     User   @relation(fields: [userId], references: [id])
+  role     Role   @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, roleId])
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  userId       String
+  tenantId     String
+  refreshHash  String // hashed refresh token
+  userAgent    String?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  user         User     @relation(fields: [userId], references: [id])
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, userId])
+  @@index([expiresAt])
+}
+
+model MFAFactor {
+  id        String   @id @default(uuid())
+  userId    String
+  tenantId  String
+  type      MFATypes
+  secret    String?  // TOTP secret, WebAuthn public key/credential (JWK), etc.
+  phone     String?  // for SMS factor
+  label     String?  // device name / authenticator label
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id])
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+}
+
+model BackupCode {
+  id        String   @id @default(uuid())
+  userId    String
+  tenantId  String
+  codeHash  String
+  consumed  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, userId])
+}
+
+model TenantPolicy {
+  id                String   @id @default(uuid())
+  tenantId          String   @unique
+  requireMFA        Boolean  @default(false)
+  allowedMFAFactors Json     // e.g., ["SMS","TOTP","WEBAUTHN"]
+  adminMFARequired  Boolean  @default(true)
+  sessionTTLMinutes Int      @default(15)
+  refreshTTLDays    Int      @default(30)
+
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+}
+
+model OAuthClient { // OIDC client (per project app)
+  id                String   @id @default(uuid())
+  tenantId          String
+  clientId          String   @unique
+  clientSecretHash  String
+  name              String
+  redirectUris      String[]
+  postLogoutUris    String[]
+  grantTypes        String[] // e.g., ["authorization_code","refresh_token"]
+  responseTypes     String[] // e.g., ["code"]
+  scopes            String[] // e.g., ["openid","profile","email"]
+
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+}
+```
+
+---
+
+## 3) NestJS app structure
+
+```
+apps/auth-service/
+  src/
+    main.ts
+    app.module.ts
+    common/
+      guards/
+      interceptors/
+      decorators/
+      pipes/
+    config/
+      config.module.ts
+      config.service.ts
+    db/
+      prisma.service.ts
+    security/
+      rate-limit.guard.ts
+      crypto.service.ts
+      jwt.strategy.ts
+      refresh.strategy.ts
+      mfa.guard.ts
+    tenants/
+      tenants.module.ts
+      tenants.service.ts
+      tenants.controller.ts
+    auth/
+      auth.module.ts
+      dto/
+      controllers/
+        phone.controller.ts
+        oauth.controller.ts
+        oidc.controller.ts
+        mfa.controller.ts
+      services/
+        auth.service.ts
+        otp.service.ts
+        oauth.service.ts
+        oidc.service.ts
+        mfa.service.ts
+        session.service.ts
+      providers/
+        sms/
+          sms.provider.ts (interface)
+          twilio.provider.ts
+          whatsapp.provider.ts
+        email/
+          nodemailer.provider.ts
+    rbac/
+      rbac.module.ts
+      rbac.service.ts
+    webhooks/
+      webhooks.module.ts
+      webhooks.controller.ts
+    health/
+      health.module.ts
+      health.controller.ts
+```
+
+**Bootstrap (**\`\`**)**
+
+```ts
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import helmet from 'helmet';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule, { cors: true });
+  app.use(helmet());
+  app.setGlobalPrefix('v1');
+  await app.listen(process.env.PORT || 3000);
+}
+bootstrap();
+```
+
+---
+
+## 4) Core endpoints (REST)
+
+**Phone-first auth**
+
+```
+POST /v1/auth/phone/start       { tenantSlug, phone } -> 200 (OTP started)
+POST /v1/auth/phone/verify      { tenantSlug, phone, code } -> 200 { token, refresh }
+```
+
+**Password fallback**
+
+```
+POST /v1/auth/login             { tenantSlug, phoneOrEmail, password } -> { token, refresh, mfaRequired }
+```
+
+**MFA**
+
+```
+GET  /v1/auth/mfa/factors       (auth) -> [ factors ]
+POST /v1/auth/mfa/challenge     { factorId | type } -> 200 (e.g., sends SMS)
+POST /v1/auth/mfa/verify        { factorId | type, code } -> 200 { token (mfa:true) }
+POST /v1/auth/mfa/setup/totp    (auth) -> { otpauthUrl, secret }
+POST /v1/auth/mfa/activate      { type, secretOrProof } -> 204
+POST /v1/auth/mfa/backup-codes  -> 200 { codes[] } (display once)
+```
+
+**Sessions**
+
+```
+POST /v1/auth/refresh           { refreshToken } -> { token }
+POST /v1/auth/logout            -> 204
+```
+
+**Users & roles (tenant-scoped)**
+
+```
+GET  /v1/users                   -> list
+POST /v1/users/invite            { phone/email, role }
+POST /v1/users/:id/roles         { role }
+```
+
+**Webhooks** (per tenant)
+
+```
+POST /v1/webhooks/:topic        (signed HMAC): user.created, user.login, mfa.enabled
+```
+
+---
+
+## 5) OIDC endpoints (minimal viable)
+
+* `GET /.well-known/openid-configuration`
+* `GET /authorize` (auth code flow)
+* `POST /token` (exchange code for tokens; supports refresh\_token)
+* `GET /userinfo` (requires Bearer token)
+
+**ID Token claims**
+
+```
+iss, sub, aud, exp, iat, auth_time,
+"tenant": tenantId,
+"mfa": true|false,
+"role": "admin" | "member",
+"phone_number", "email"
+```
+
+---
+
+## 6) JWT & refresh strategy
+
+* Access token: 15 min (configurable per tenant)
+* Refresh token: 30 days rolling; hashed in DB (`Session.refreshHash`)
+* Claim `mfa: true|false` to gate sensitive routes
